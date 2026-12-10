@@ -1,0 +1,43 @@
+name: sBook
+options:
+  bundleIdPrefix: com.sbook
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+
+targets:
+  sBook:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Info.plist
+        buildPhase: none
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: sBook
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIBackgroundModes:
+          - audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sbook.app
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+        OTHER_LDFLAGS:
+          - "-lcore_ffi"
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/../target/aarch64-apple-ios/release"
