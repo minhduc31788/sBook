@@ -320,4 +320,56 @@ fn lookup_slice(
                 return Some((v.clone(), DictKind::Name));
             }
             if let Some(list) = shared.main.get(slice) {
-                return Some
+                return Some((pick_main(list, opts.prefer_longer_main), DictKind::Main));
+            }
+        } else {
+            if let Some(list) = shared.main.get(slice) {
+                return Some((pick_main(list, opts.prefer_longer_main), DictKind::Main));
+            }
+            if let Some(v) = shared.name.get(slice) {
+                return Some((v.clone(), DictKind::Name));
+            }
+        }
+        None
+    };
+
+    if opts.private_before_public {
+        from_priv().or_else(from_pub)
+    } else {
+        from_pub().or_else(from_priv)
+    }
+}
+
+fn pick_main(list: &[String], prefer_longer: bool) -> String {
+    if !prefer_longer {
+        return list[0].clone();
+    }
+    let mut best = list[0].clone();
+    let mut best_len = best.chars().count();
+    for item in list {
+        let len = item.chars().count();
+        if len > best_len {
+            best = item.clone();
+            best_len = len;
+        }
+    }
+    best
+}
+
+fn parse_kv<F: FnMut(&str, &str)>(raw: &str, mut f: F) {
+    for line in raw.lines() {
+        let t = line.trim().trim_start_matches('\u{feff}');
+        if t.is_empty() || t.starts_with('#') || t.starts_with("//") {
+            continue;
+        }
+        if let Some((k, v)) = t.split_once('=') {
+            if !k.trim().is_empty() {
+                f(k.trim(), v.trim());
+            }
+        }
+    }
+}
+
+fn is_cjk(c: char) -> bool {
+    matches!(c as u32, 0x4E00..=0x9FFF | 0x3400..=0x4DBF | 0x20000..=0x2A6DF | 0xF900..=0xFAFF)
+}
