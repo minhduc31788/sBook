@@ -33,3 +33,11 @@ pub fn save_shelf(root: &Path, shelf: &BookShelf) -> anyhow::Result<()> {
     fs::write(root.join("shelf.json"), serde_json::to_string(shelf)?)?;
     Ok(())
 }
+
+pub fn upsert_book(shelf: &mut BookShelf, book: SavedBook) {
+    if let Some(existing) = shelf.books.iter_mut().find(|b| b.id == book.id) {
+        *existing = book;
+        return;
+    }
+    shelf.books.push(book);
+}
