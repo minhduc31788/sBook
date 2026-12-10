@@ -32,7 +32,7 @@ pub fn load_shelf(root: &Path) -> BookShelf {
 pub fn save_shelf(root: &Path, shelf: &BookShelf) -> anyhow::Result<()> {
     ensure_dirs(root)?;
     let path = root.join("shelf.json");
-    let json = serde_json::to_string_pretty(shelf)?;
+    let json = serde_json::to_string(shelf)?;
     fs::write(path, json)?;
     Ok(())
 }
