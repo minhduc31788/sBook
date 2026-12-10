@@ -129,12 +129,30 @@ pub fn invoke_novel_fn(
                 serde_json::to_string(&run_fetch(&ua_copy, req)).unwrap_or_default()
             })?,
         )?;
-        globals.set("__dom_first", Function::new(ctx.clone(), dom_select_first)?)?;
-        globals.set("__dom_all", Function::new(ctx.clone(), |h: String, c: String| -> String {
-            serde_json::to_string(&dom_select_all(&h, &c)).unwrap_or_else(|_| "[]".to_string())
-        })?)?;
-        globals.set("__dom_text", Function::new(ctx.clone(), dom_text)?)?;
-        globals.set("__dom_attr", Function::new(ctx.clone(), dom_attr)?)?;
+        globals.set(
+            "__dom_first",
+            Function::new(ctx.clone(), |h: String, c: String| -> Option<String> {
+                dom_select_first(&h, &c)
+            })?,
+        )?;
+        globals.set(
+            "__dom_all",
+            Function::new(ctx.clone(), |h: String, c: String| -> String {
+                serde_json::to_string(&dom_select_all(&h, &c)).unwrap_or_else(|_| "[]".to_string())
+            })?,
+        )?;
+        globals.set(
+            "__dom_text",
+            Function::new(ctx.clone(), |h: String| -> String {
+                dom_text(&h)
+            })?,
+        )?;
+        globals.set(
+            "__dom_attr",
+            Function::new(ctx.clone(), |h: String, a: String| -> Option<String> {
+                dom_attr(&h, &a)
+            })?,
+        )?;
 
         let prelude = r#"
             function makeNode(raw) {
