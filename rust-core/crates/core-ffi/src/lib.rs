@@ -17,30 +17,29 @@ pub fn init_sbook_dirs(root_path: String) -> Result<(), FfiError> {
 }
 
 #[uniffi::export]
-pub fn translate_novel_text(dict_dir: String, text: String) -> Result<String, FfiError> {
-    let engine = QtEngine::new();
-    let _ = engine.load_shared_dir(&PathBuf::from(dict_dir));
-    Ok(engine.translate(&text, None, &QtOptions::default()).text)
-}
-
-#[uniffi::export]
-pub fn scrape_and_translate(
+pub fn scrape_novel_fn(
     ext_dir: String,
-    dict_dir: String,
     plugin_name: String,
     fn_name: String,
     args_json: Vec<String>,
 ) -> Result<String, FfiError> {
-    let plugin = NovelPlugin {
-        id: None,
-        name: plugin_name,
-        version: 1,
-        user_agent: None,
-    };
-    let raw = invoke_novel_fn(&PathBuf::from(ext_dir), &plugin, &fn_name, &args_json)
-        .map_err(|e| FfiError::Failed { msg: e.to_string() })?;
+    invoke_novel_fn(
+        &PathBuf::from(ext_dir),
+        &NovelPlugin {
+            id: None,
+            name: plugin_name,
+            version: 1,
+            user_agent: None,
+        },
+        &fn_name,
+        &args_json,
+    )
+    .map_err(|e| FfiError::Failed { msg: e.to_string() })
+}
 
+#[uniffi::export]
+pub fn translate_novel_text(dict_dir: String, text: String) -> Result<String, FfiError> {
     let engine = QtEngine::new();
     let _ = engine.load_shared_dir(&PathBuf::from(dict_dir));
-    Ok(engine.translate(&raw, None, &QtOptions::default()).text)
+    Ok(engine.translate(&text, None, &QtOptions::default()).text)
 }
