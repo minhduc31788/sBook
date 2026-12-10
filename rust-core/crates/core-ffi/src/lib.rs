@@ -1,6 +1,6 @@
 use core_qt::{DictKind, QtEngine, QtOptions};
 use core_scraper::{invoke_novel_fn, NovelPlugin};
-use core_storage::{load_shelf, save_shelf, upsert_book, SavedBook};
+use core_storage::{load_shelf, remove_book, save_shelf, upsert_book, SavedBook};
 use std::path::PathBuf;
 
 uniffi::setup_scaffolding!();
@@ -9,6 +9,14 @@ uniffi::setup_scaffolding!();
 pub enum FfiError {
     #[error("{msg}")]
     Failed { msg: String },
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiBook {
+    pub id: String,
+    pub title: String,
+    pub cover_url: String,
+    pub chapter_url: String,
 }
 
 #[uniffi::export]
@@ -90,5 +98,28 @@ pub fn add_book_to_shelf(
             chapter_url,
         },
     );
+    save_shelf(&root, &shelf).map_err(|e| FfiError::Failed { msg: e.to_string() })
+}
+
+#[uniffi::export]
+pub fn get_shelf_books(root_path: String) -> Result<Vec<FfiBook>, FfiError> {
+    let shelf = load_shelf(&PathBuf::from(root_path));
+    let mut list = Vec::with_capacity(shelf.books.len());
+    for b in shelf.books {
+        list.push(FfiBook {
+            id: b.id,
+            title: b.title,
+            cover_url: b.cover_url,
+            chapter_url: b.chapter_url,
+        });
+    }
+    Ok(list)
+}
+
+#[uniffi::export]
+pub fn remove_book_from_shelf(root_path: String, id: String) -> Result<(), FfiError> {
+    let root = PathBuf::from(root_path);
+    let mut shelf = load_shelf(&root);
+    remove_book(&mut shelf, &id);
     save_shelf(&root, &shelf).map_err(|e| FfiError::Failed { msg: e.to_string() })
 }
