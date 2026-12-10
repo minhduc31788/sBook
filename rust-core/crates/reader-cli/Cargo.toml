@@ -1,0 +1,11 @@
+[package]
+name = "reader-cli"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+core-scraper.workspace = true
+core-qt.workspace = true
+core-tts.workspace = true
+core-storage.workspace = true
