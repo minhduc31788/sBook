@@ -1,5 +1,6 @@
 use core_qt::{QtEngine, QtOptions};
 use core_scraper::{invoke_novel_fn, NovelPlugin};
+use core_storage::{load_shelf, save_shelf, upsert_book, SavedBook};
 use std::path::PathBuf;
 
 uniffi::setup_scaffolding!();
@@ -42,4 +43,26 @@ pub fn translate_novel_text(dict_dir: String, text: String) -> Result<String, Ff
     let engine = QtEngine::new();
     let _ = engine.load_shared_dir(&PathBuf::from(dict_dir));
     Ok(engine.translate(&text, None, &QtOptions::default()).text)
+}
+
+#[uniffi::export]
+pub fn add_book_to_shelf(
+    root_path: String,
+    id: String,
+    title: String,
+    cover_url: String,
+    chapter_url: String,
+) -> Result<(), FfiError> {
+    let root = PathBuf::from(root_path);
+    let mut shelf = load_shelf(&root);
+    upsert_book(
+        &mut shelf,
+        SavedBook {
+            id,
+            title,
+            cover_url,
+            chapter_url,
+        },
+    );
+    save_shelf(&root, &shelf).map_err(|e| FfiError::Failed { msg: e.to_string() })
 }
