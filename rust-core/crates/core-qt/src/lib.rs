@@ -145,6 +145,38 @@ impl QtEngine {
         }
     }
 
+    pub fn save_shared_entry(
+        &self,
+        dict_dir: &Path,
+        kind: DictKind,
+        key: &str,
+        val: &str,
+    ) -> anyhow::Result<()> {
+        let k = key.trim();
+        let v = val.trim();
+        if k.is_empty() || v.is_empty() {
+            return Ok(());
+        }
+        self.set_shared(kind, k, v);
+
+        let file_name = match kind {
+            DictKind::Name => "name.txt",
+            DictKind::Main => "main.txt",
+            DictKind::Mean => "mean.txt",
+            _ => return Ok(()),
+        };
+
+        fs::create_dir_all(dict_dir)?;
+        let path = dict_dir.join(file_name);
+        let mut content = fs::read_to_string(&path).unwrap_or_default();
+        if !content.is_empty() && !content.ends_with('\n') {
+            content.push('\n');
+        }
+        content.push_str(&format!("{k}={v}\n"));
+        fs::write(path, content)?;
+        Ok(())
+    }
+
     pub fn set_private(&self, book_id: &str, is_name: bool, key: &str, val: &str) {
         let k = key.trim();
         let v = val.trim();
@@ -288,56 +320,4 @@ fn lookup_slice(
                 return Some((v.clone(), DictKind::Name));
             }
             if let Some(list) = shared.main.get(slice) {
-                return Some((pick_main(list, opts.prefer_longer_main), DictKind::Main));
-            }
-        } else {
-            if let Some(list) = shared.main.get(slice) {
-                return Some((pick_main(list, opts.prefer_longer_main), DictKind::Main));
-            }
-            if let Some(v) = shared.name.get(slice) {
-                return Some((v.clone(), DictKind::Name));
-            }
-        }
-        None
-    };
-
-    if opts.private_before_public {
-        from_priv().or_else(from_pub)
-    } else {
-        from_pub().or_else(from_priv)
-    }
-}
-
-fn pick_main(list: &[String], prefer_longer: bool) -> String {
-    if !prefer_longer {
-        return list[0].clone();
-    }
-    let mut best = list[0].clone();
-    let mut best_len = best.chars().count();
-    for item in list {
-        let len = item.chars().count();
-        if len > best_len {
-            best = item.clone();
-            best_len = len;
-        }
-    }
-    best
-}
-
-fn parse_kv<F: FnMut(&str, &str)>(raw: &str, mut f: F) {
-    for line in raw.lines() {
-        let t = line.trim().trim_start_matches('\u{feff}');
-        if t.is_empty() || t.starts_with('#') || t.starts_with("//") {
-            continue;
-        }
-        if let Some((k, v)) = t.split_once('=') {
-            if !k.trim().is_empty() {
-                f(k.trim(), v.trim());
-            }
-        }
-    }
-}
-
-fn is_cjk(c: char) -> bool {
-    matches!(c as u32, 0x4E00..=0x9FFF | 0x3400..=0x4DBF | 0x20000..=0x2A6DF | 0xF900..=0xFAFF)
-}
+                return Some
