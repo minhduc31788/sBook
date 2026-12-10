@@ -41,3 +41,7 @@ pub fn upsert_book(shelf: &mut BookShelf, book: SavedBook) {
     }
     shelf.books.push(book);
 }
+
+pub fn remove_book(shelf: &mut BookShelf, book_id: &str) {
+    shelf.books.retain(|b| b.id != book_id);
+}
