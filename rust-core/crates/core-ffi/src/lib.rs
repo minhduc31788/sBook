@@ -1,4 +1,4 @@
-use core_qt::{QtEngine, QtOptions};
+use core_qt::{DictKind, QtEngine, QtOptions};
 use core_scraper::{invoke_novel_fn, NovelPlugin};
 use core_storage::{load_shelf, save_shelf, upsert_book, SavedBook};
 use std::path::PathBuf;
@@ -43,6 +43,32 @@ pub fn translate_novel_text(dict_dir: String, text: String) -> Result<String, Ff
     let engine = QtEngine::new();
     let _ = engine.load_shared_dir(&PathBuf::from(dict_dir));
     Ok(engine.translate(&text, None, &QtOptions::default()).text)
+}
+
+#[uniffi::export]
+pub fn upsert_dict_entry(
+    dict_dir: String,
+    kind: String,
+    key: String,
+    val: String,
+) -> Result<(), FfiError> {
+    let dict_kind = match kind.trim().to_lowercase().as_str() {
+        "name" => DictKind::Name,
+        "main" => DictKind::Main,
+        "mean" => DictKind::Mean,
+        other => {
+            return Err(FfiError::Failed {
+                msg: format!("Unknown dict kind: {other}"),
+            })
+        }
+    };
+
+    let engine = QtEngine::new();
+    let dir = PathBuf::from(&dict_dir);
+    let _ = engine.load_shared_dir(&dir);
+    engine
+        .save_shared_entry(&dir, dict_kind, &key, &val)
+        .map_err(|e| FfiError::Failed { msg: e.to_string() })
 }
 
 #[uniffi::export]
