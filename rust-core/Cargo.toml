@@ -25,7 +25,6 @@ rquickjs = { version = "0.9", features = ["bindgen", "array-buffer", "classes", 
 core-scraper = { path = "crates/core-scraper" }
 core-qt = { path = "crates/core-qt" }
 core-storage = { path = "crates/core-storage" }
-core-ffi = { path = "crates/core-ffi" }
 
 [profile.release]
 opt-level = 3
