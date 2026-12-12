@@ -202,27 +202,35 @@ impl MultiTierDictionary {
         Ok(())
     }
 
+    pub fn translate_tier(&self, tier: DictionaryTier, text: &str) -> String {
+        let bucket = self.bucket(tier);
+        let Some(ac) = &bucket.automaton else {
+            return text.to_string();
+        };
+        let mut out = String::with_capacity(text.len());
+        let mut last_end = 0;
+        for mat in ac.find_iter(text) {
+            if mat.start() >= last_end {
+                out.push_str(&text[last_end..mat.start()]);
+                let idx = mat.pattern().as_usize();
+                out.push_str(&bucket.replacements[idx]);
+                last_end = mat.end();
+            }
+        }
+        if last_end < text.len() {
+            out.push_str(&text[last_end..]);
+        }
+        out
+    }
+
+    pub fn translate_han_viet(&self, text: &str) -> String {
+        self.translate_tier(DictionaryTier::Mean, text)
+    }
+
     pub fn translate(&self, text: &str) -> String {
         let mut current = text.to_string();
         for tier in DictionaryTier::ALL {
-            let bucket = self.bucket(tier);
-            let Some(ac) = &bucket.automaton else {
-                continue;
-            };
-            let mut next = String::with_capacity(current.len());
-            let mut last_end = 0;
-            for mat in ac.find_iter(&current) {
-                if mat.start() >= last_end {
-                    next.push_str(&current[last_end..mat.start()]);
-                    let idx = mat.pattern().as_usize();
-                    next.push_str(&bucket.replacements[idx]);
-                    last_end = mat.end();
-                }
-            }
-            if last_end < current.len() {
-                next.push_str(&current[last_end..]);
-            }
-            current = next;
+            current = self.translate_tier(tier, &current);
         }
         current
     }
