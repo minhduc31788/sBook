@@ -1,6 +1,6 @@
 use crate::models::{
-    BookDetail, ChapterItem, ChapterPage, CommentNode, HomeConfig, HomeQuery, PagedBooks,
-    PluginSession, SearchConfig, SearchQuery,
+    BookDetail, ChapterItem, ChapterPage, HomeConfig, HomeQuery, PagedBooks, PagedComments,
+    PagedToc, PluginMeta, PluginSession, SearchConfig, SearchQuery,
 };
 use reqwest::blocking::Client;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, AUTHORIZATION, COOKIE, USER_AGENT};
@@ -268,8 +268,16 @@ impl PluginScraper {
             .map_err(|e| format!("Model parse error for '{fn_name}': {e}"))
     }
 
-    pub fn home_config(&self) -> Result<HomeConfig, String> {
-        self.call_fn("home_config", Vec::new())
+    pub fn meta(&self) -> PluginMeta {
+        self.call_fn::<PluginMeta>("meta", Vec::new()).unwrap_or_else(|_| PluginMeta {
+            id: self.plugin_id.clone(),
+            name: self.plugin_id.clone(),
+            location: String::new(),
+        })
+    }
+
+    pub fn home_config(&self) -> HomeConfig {
+        self.call_fn("home_config", Vec::new()).unwrap_or_default()
     }
 
     pub fn home(&self, query: &HomeQuery) -> Result<PagedBooks, String> {
@@ -282,8 +290,8 @@ impl PluginScraper {
         self.call_fn("home", vec![Dynamic::from(map)])
     }
 
-    pub fn search_config(&self) -> Result<SearchConfig, String> {
-        self.call_fn("search_config", Vec::new())
+    pub fn search_config(&self) -> SearchConfig {
+        self.call_fn("search_config", Vec::new()).unwrap_or_default()
     }
 
     pub fn search(&self, query: &SearchQuery) -> Result<PagedBooks, String> {
@@ -299,11 +307,21 @@ impl PluginScraper {
         self.call_fn("detail", vec![Dynamic::from(url.to_string())])
     }
 
-    pub fn toc(&self, url: &str) -> Result<Vec<ChapterItem>, String> {
-        self.call_fn("toc", vec![Dynamic::from(url.to_string())])
+    pub fn toc(&self, url: &str, page: Option<String>) -> Result<PagedToc, String> {
+        let arg_u = Dynamic::from(url.to_string());
+        let arg_p = Dynamic::from(page.unwrap_or_default());
+        if let Ok(paged) = self.call_fn::<PagedToc>("toc", vec![arg_u.clone(), arg_p.clone()]) {
+            return Ok(paged);
+        }
+        let flat: Vec<ChapterItem> = self.call_fn("toc", vec![arg_u, arg_p])?;
+        Ok(PagedToc {
+            volumes: Vec::new(),
+            chapters: flat,
+            next_page: None,
+        })
     }
 
-    pub fn comment(&self, url: &str, page: Option<String>) -> Result<Vec<CommentNode>, String> {
+    pub fn comment(&self, url: &str, page: Option<String>) -> Result<PagedComments, String> {
         let arg_u = Dynamic::from(url.to_string());
         let arg_p = Dynamic::from(page.unwrap_or_default());
         self.call_fn("comment", vec![arg_u, arg_p])
