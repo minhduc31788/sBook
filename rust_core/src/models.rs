@@ -1,5 +1,54 @@
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct HomeOption {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub url: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct HomeConfig {
+    #[serde(default)]
+    pub tabs: Vec<HomeOption>,
+    #[serde(default)]
+    pub filters: Vec<HomeOption>,
+    #[serde(default)]
+    pub genres: Vec<HomeOption>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct HomeQuery {
+    pub tab_id: String,
+    pub tab_url: String,
+    pub filter_id: String,
+    pub genre_id: String,
+    pub page: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct SearchFilterOption {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct SearchConfig {
+    #[serde(default)]
+    pub search_by: Vec<SearchFilterOption>,
+    #[serde(default)]
+    pub genres: Vec<SearchFilterOption>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct SearchQuery {
+    pub query: String,
+    pub search_by: String,
+    pub genre_id: String,
+    pub page: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BookSummary {
     pub id: String,
