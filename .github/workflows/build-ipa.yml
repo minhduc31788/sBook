@@ -1,0 +1,47 @@
+name: Build IPA (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Build configuration (Release hoặc Debug)"
+        required: true
+        default: "Release"
+        type: choice
+        options:
+          - Release
+          - Debug
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain & iOS targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - name: Build Rust core for iOS
+        working-directory: rust-core
+        run: |
+          if [ "${{ inputs.configuration }}" = "Release" ]; then
+            cargo build --release --target aarch64-apple-ios
+          else
+            cargo build --target aarch64-apple-ios
+          fi
+
+      - name: Package unsigned IPA
+        run: |
+          # Điều chỉnh đường dẫn .app / Payload tùy cấu trúc project iOS & ESign của bạn
+          mkdir -p build/Payload
+          echo "Prepare iOS app & Payload here for ${{ inputs.configuration }}"
+          (cd build && zip -r ../sBook-${{ inputs.configuration }}.ipa Payload)
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sBook-IPA-${{ inputs.configuration }}
+          path: sBook-${{ inputs.configuration }}.ipa
